@@ -1291,6 +1291,24 @@ def clean_bookmarks(pdf_path, entries, pages):
         d.saveIncr()
 
 
+# Browsers to try, in order: Playwright's own Chromium (if downloaded), then an installed Google
+# Chrome or Microsoft Edge. With Chrome/Edge already on the computer nothing needs downloading.
+BROWSER_CHANNELS = (None, "chrome", "msedge")
+
+
+async def launch_browser(pw, headless=True):
+    """Start the first available browser. Returns (browser, name)."""
+    errors = []
+    for ch in BROWSER_CHANNELS:
+        try:
+            b = await pw.chromium.launch(headless=headless, **({"channel": ch} if ch else {}))
+            return b, ch or "chromium"
+        except Exception as e:
+            errors.append(f"{ch or 'chromium'}: {str(e).splitlines()[0][:120]}")
+    raise ManualError("No usable browser found. Install Google Chrome or Microsoft Edge, or run "
+                      "'python -m playwright install chromium'. (" + "; ".join(errors) + ")")
+
+
 class ManualError(Exception):
     """An error meant for the user (e.g. no manual for this VIN)."""
 
@@ -1371,7 +1389,8 @@ async def generate(vin=None, url=None, *, out=None, out_dir=".", country=None, c
     urls_seen = []
 
     async with async_playwright() as pw:
-        browser = await pw.chromium.launch(headless=headless)
+        browser, browser_name = await launch_browser(pw, headless=headless)
+        print(f"Browser: {browser_name}")
         try:
             ctx = await browser.new_context(viewport={"width": 1280, "height": 900})
             page = await ctx.new_page()

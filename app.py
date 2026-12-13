@@ -67,14 +67,20 @@ def on_progress(stage, msg, done=None, total=None):
 
 
 def browser_ready():
-    """Can Playwright start its headless Chromium? (The app only ever runs it invisibly.)"""
+    """Is any usable browser there: Playwright's own Chromium, or an installed Chrome or Edge?
+    Only if none is found does the app download the browser engine."""
     try:
         from playwright.sync_api import sync_playwright
         with sync_playwright() as p:
-            p.chromium.launch(headless=True).close()
-        return True
+            for ch in core.BROWSER_CHANNELS:
+                try:
+                    p.chromium.launch(headless=True, **({"channel": ch} if ch else {})).close()
+                    return True
+                except Exception:
+                    pass
     except Exception:
-        return False
+        pass
+    return False
 
 
 def _vtuple(v):

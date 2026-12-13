@@ -47,7 +47,9 @@ double-click **vw-offline-manual**:
 These warnings appear because the app is not code-signed (signing costs money). The app is built
 automatically from this repository's source code on GitHub.
 
-The first start downloads the browser engine the tool needs (about 110 MB, once). The app also
+The app uses **Google Chrome** or **Microsoft Edge** if one is installed (Windows always has Edge).
+Only if neither is found does the first start download a browser engine (about 110 MB, once). The
+app also
 tells you when a newer version of itself is available. To get an email for new versions, click
 **Watch → Custom → Releases** at the top of this repository page.
 
