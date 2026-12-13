@@ -1,0 +1,2 @@
+playwright>=1.42
+pymupdf>=1.23
