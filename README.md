@@ -14,7 +14,7 @@ the Volkswagen page resolves only online. Both files are about 30 MB.
 > the terms of the Volkswagen website. The generated copy may be outdated or incomplete: in case of
 > doubt, the official manual, the vehicle's display and your dealer take priority.
 
-<p align="center"><a href="https://youtu.be/--HzcCBYnIQ"><img src="docs/video.jpg" alt="Watch the video on YouTube: download your Volkswagen manual as an offline PDF and web page" width="720"></a><br>
+<p align="center"><a href="https://youtu.be/--HzcCBYnIQ"><img src="docs/video-play.jpg" alt="Watch the video on YouTube: download your Volkswagen manual as an offline PDF and web page" width="720"></a><br>
 <a href="https://youtu.be/--HzcCBYnIQ"><b>▶ Watch the video on YouTube (3 min)</b></a></p>
 
 <p align="center"><img src="docs/demo.gif" alt="Demo: paste a manual link, download, then browse the offline manual, the warning lights and the search" width="900"></p>
