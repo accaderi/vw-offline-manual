@@ -14,6 +14,24 @@ the Volkswagen page resolves only online. Both files are about 30 MB.
 > the terms of the Volkswagen website. The generated copy may be outdated or incomplete: in case of
 > doubt, the official manual, the vehicle's display and your dealer take priority.
 
+<p align="center"><img src="docs/demo.gif" alt="Demo: paste a manual link, download, then browse the offline manual, the warning lights and the search" width="900"></p>
+
+## Screenshots
+
+| | |
+|---|---|
+| ![The app: paste a VIN or a manual link, download, open](docs/app.png) | ![A manual page in the offline HTML](docs/section.png) |
+| **The app**: paste a VIN or a manual link, download, open | **Offline HTML**: menu, chapters, favourites, print a chapter |
+| ![Warning lights: tap a symbol to see what it means](docs/warning-lights.png) | ![Full-text search with highlighted matches](docs/search.png) |
+| **Warning lights**: tap a symbol to see what it means | **Search** the whole text, matches highlighted |
+
+![On a phone: warning lights, a symbol's meaning, the menu](docs/phone.png)
+
+![The PDF: cover, contents with page numbers, chapter page, content page](docs/pdf.png)
+
+<sub>Screenshots show the public UK Passat manual (model link, no VIN). The manual content belongs to
+Volkswagen.</sub>
+
 ## Download the app (easiest)
 
 No installation needed. Download the zip for your system from the
