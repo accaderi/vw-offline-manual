@@ -14,18 +14,40 @@ the Volkswagen page resolves only online. Both files are about 30 MB.
 > the terms of the Volkswagen website. The generated copy may be outdated or incomplete: in case of
 > doubt, the official manual, the vehicle's display and your dealer take priority.
 
-## Install
+## Download the app (easiest)
+
+No installation needed. Download the zip for your system from the
+[**Releases**](https://github.com/accaderi/vw-offline-manual/releases/latest) page, unpack it and
+double-click **vw-offline-manual**:
+
+| System | File | First start |
+|---|---|---|
+| Windows | `vw-offline-manual-windows.zip` | Windows may say *"Windows protected your PC"*: click **More info → Run anyway**. |
+| macOS (Apple Silicon) | `vw-offline-manual-macos.zip` | macOS may say the developer cannot be verified: **right-click → Open**, or System Settings → Privacy & Security → **Open Anyway**. |
+| Linux | `vw-offline-manual-linux.zip` | Make it executable if needed: `chmod +x vw-offline-manual`. |
+
+These warnings appear because the app is not code-signed (signing costs money). The app is built
+automatically from this repository's source code on GitHub.
+
+The first start downloads the browser engine the tool needs (about 110 MB, once). The app also
+tells you when a newer version of itself is available. To get an email for new versions, click
+**Watch → Custom → Releases** at the top of this repository page.
+
+## Install from source
 
 Requires Python 3.10+.
 
 ```bash
 python3 -m venv .venv
 .venv/bin/pip install -r requirements.txt
+.venv/bin/python -m playwright install chromium   # the app does this itself on first start
 ```
 
 On Windows, use `.venv\Scripts\python` instead of `.venv/bin/python`.
 
-## Use the app (easiest)
+## Use the app
+
+Start the downloaded app, or from source:
 
 ```bash
 .venv/bin/python app.py
@@ -41,7 +63,6 @@ Your browser opens a simple page:
    (for example English for a Hungarian car); not every manual exists in every language.
 3. Click **Open PDF** or **Open HTML**.
 
-The first start also downloads the browser engine the tool needs (about 150 MB, once).
 Manuals are saved in `Documents/VW manuals`. The page lists them, and each time the app starts it
 asks Volkswagen whether a newer edition of each manual exists. An outdated one shows **New
 edition available** with an **Update** button. **Check for update** asks again at any time.

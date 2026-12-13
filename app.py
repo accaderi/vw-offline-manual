@@ -22,11 +22,18 @@ import threading
 import time
 import traceback
 import webbrowser
+import urllib.request
 from urllib.parse import urlparse
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
 import vw_manual_to_pdf as core
+
+try:   # written by the release build (.github/workflows/build.yml); missing when run from source
+    from _version import __version__ as APP_VERSION
+except ImportError:
+    APP_VERSION = "dev"
+REPO = "accaderi/vw-offline-manual"
 
 VIN_RE = core.VIN_RE
 TOKEN = secrets.token_urlsafe(24)   # every request must carry this (so other websites cannot drive the app)
@@ -60,21 +67,59 @@ def on_progress(stage, msg, done=None, total=None):
 
 
 def browser_ready():
-    """Is Playwright's Chromium installed?"""
+    """Can Playwright start its headless Chromium? (The app only ever runs it invisibly.)"""
     try:
         from playwright.sync_api import sync_playwright
         with sync_playwright() as p:
-            return Path(p.chromium.executable_path).exists()
+            p.chromium.launch(headless=True).close()
+        return True
     except Exception:
         return False
 
 
+def _vtuple(v):
+    return tuple(int(x) for x in re.findall(r"\d+", v.split("-")[0])[:3])
+
+
+_release_cache = {}
+
+
+def latest_release():
+    """Newest release on GitHub if it is newer than this app, else None. Only the public
+    "latest release" API is asked; nothing is sent. Skipped when running from source."""
+    if APP_VERSION == "dev" or APP_VERSION.startswith("0.0.0"):
+        return None
+    if "r" not in _release_cache:
+        try:
+            req = urllib.request.Request(f"https://api.github.com/repos/{REPO}/releases/latest",
+                                         headers={"Accept": "application/vnd.github+json",
+                                                  "User-Agent": "vw-offline-manual"})
+            j = json.loads(urllib.request.urlopen(req, timeout=8).read())
+            tag = (j.get("tag_name") or "").lstrip("v")
+            _release_cache["r"] = ({"version": tag, "url": j.get("html_url")}
+                                   if tag and _vtuple(tag) > _vtuple(APP_VERSION) else None)
+        except Exception:
+            return None   # offline etc.: try again next time
+    return _release_cache["r"]
+
+
+def playwright_cli():
+    """Command for Playwright's bundled driver. Works as a script and in a frozen (PyInstaller) app,
+    where "python -m playwright" is not available."""
+    from playwright._impl._driver import compute_driver_executable, get_driver_env
+    exe = compute_driver_executable()
+    return (list(exe) if isinstance(exe, (tuple, list)) else [exe]), get_driver_env()
+
+
 def install_browser():
-    set_job(stage="setup", message="Downloading the browser engine (first run only, ~150 MB)...")
-    r = subprocess.run([sys.executable, "-m", "playwright", "install", "chromium"],
-                       capture_output=True, text=True)
-    if r.returncode != 0:
-        raise core.ManualError("Could not download the browser engine: " + (r.stderr or r.stdout)[-400:])
+    set_job(stage="setup", message="Downloading the browser engine (first run only, ~100 MB)...")
+    cmd, env = playwright_cli()
+    # the headless shell is enough (smaller than full Chromium); fall back to full Chromium
+    for extra in (["--only-shell"], []):
+        r = subprocess.run(cmd + ["install", *extra, "chromium"], env=env, capture_output=True, text=True)
+        if r.returncode == 0:
+            return
+    raise core.ManualError("Could not download the browser engine: " + (r.stderr or r.stdout)[-400:])
 
 
 def run_job(source, out_dir):
@@ -150,7 +195,10 @@ class Handler(BaseHTTPRequestHandler):
         self.send_header("Content-Length", str(len(data)))
         self.send_header("Cache-Control", "no-store")
         self.end_headers()
-        self.wfile.write(data)
+        try:
+            self.wfile.write(data)
+        except (BrokenPipeError, ConnectionResetError):
+            pass   # the page was reloaded or closed while we answered: nothing to do
 
     def _authorized(self):
         return secrets.compare_digest(self.headers.get("X-App-Token", ""), TOKEN)
@@ -177,6 +225,10 @@ class Handler(BaseHTTPRequestHandler):
             page = APP_HTML.replace("__LANG_OPTIONS__", opts).replace("__TOKEN__", TOKEN).replace(
                 "__OUTDIR__", html.escape(str(self.out_dir)))
             return self._send(200, page.encode(), "text/html")
+        if self.path == "/api/version":
+            if not self._authorized():
+                return self._send(403, {"error": "forbidden"})
+            return self._send(200, {"current": APP_VERSION, "latest": latest_release()})
         if self.path == "/api/state":
             if not self._authorized():
                 return self._send(403, {"error": "forbidden"})
@@ -254,6 +306,7 @@ header{margin-bottom:22px;position:relative;padding-right:200px}
 .langsw button.on{background:var(--navy);color:#fff}
 @media (max-width:560px){header{padding-right:0;padding-top:46px}}
 .lib .item.new{background:var(--soft);margin:0 -12px;padding:14px 12px;border-radius:12px;border-top-color:transparent}
+.appupd{border-color:var(--accent);background:var(--soft)} .appupd a{margin-left:6px;color:var(--accent);font-weight:600}
 .stopped h2{margin:0 0 6px;color:var(--navy)} .stopped p{margin:4px 0;color:var(--muted)}
 header .k{font-size:12px;letter-spacing:.12em;text-transform:uppercase;color:var(--accent);font-weight:600}
 header h1{margin:4px 0 2px;font-size:30px;line-height:1.15;color:var(--navy);letter-spacing:-.01em}
@@ -342,11 +395,15 @@ footer code{font-size:12px}
 
 <section class="card result" id="res" hidden></section>
 
+<section class="card appupd" id="appupd" hidden><b data-t="appNew"></b> <span id="appnewv"></span>
+  <a id="appnewlink" target="_blank" rel="noopener" data-t="appGet"></a></section>
+
 <section class="card stopped" id="stopped" hidden><h2 data-t="stopped"></h2><p data-t="stoppedBody"></p></section>
 
 <section class="card lib" id="lib" hidden><h2 data-t="library"></h2><div id="items"></div></section>
 
-<footer><span data-t="disclaimer"></span><br><span data-t="saved"></span> <code>__OUTDIR__</code></footer>
+<footer><span data-t="disclaimer"></span><br><span data-t="saved"></span> <code>__OUTDIR__</code>
+<br><span data-t="version"></span> <span id="ver"></span></footer>
 </div>
 <script>
 const TOKEN = "__TOKEN__";
@@ -380,7 +437,7 @@ const T = {
   quit:"Quit app", quitTip:"Stops the app. Your manuals stay in the folder.",
   stopped:"The app is not running", stoppedBody:"You can close this tab. Your manuals are in the folder shown below. To use the app again, start app.py; it opens a new tab.",
   disclaimer:"Not affiliated with Volkswagen AG. The manual content belongs to Volkswagen. For personal use with your own vehicle only.",
-  saved:"Files are saved to:"},
+  saved:"Files are saved to:", version:"App version", appNew:"A new version of this app is available:", appGet:"Download it →"},
  hu: {kicker:"Nem hivatalos eszköz", title:"Offline kezelési útmutató", sub:"A Volkswagen digitális kézikönyve nyomtatható PDF-ként és internet nélkül is működő weboldalként.",
   placeholder:"Alvázszám (VIN, 17 karakter) vagy a kézikönyv oldal linkje", start:"Kézikönyv letöltése",
   startTip:"Letölti a kézikönyvet a Volkswagen oldaláról, és elkészíti a PDF-et és az offline HTML-t (4–5 perc)",
@@ -410,7 +467,7 @@ const T = {
   quit:"Kilépés", quitTip:"Leállítja az alkalmazást. A kézikönyvek a mappában maradnak.",
   stopped:"Az alkalmazás nem fut", stoppedBody:"Ezt a fület bezárhatod. A kézikönyvek a lent látható mappában vannak. Újbóli használathoz indítsd el az app.py-t, az új fület nyit.",
   disclaimer:"Nem áll kapcsolatban a Volkswagen AG-vel. A kézikönyv tartalma a Volkswagen tulajdona. Csak saját járműhöz, személyes használatra.",
-  saved:"A fájlok helye:"}
+  saved:"A fájlok helye:", version:"Alkalmazás verzió", appNew:"Elérhető az alkalmazás új verziója:", appGet:"Letöltés →"}
 };
 // English by default; the EN/HU switch is remembered in this browser
 let LANG = "en";
@@ -564,6 +621,11 @@ async function poll() {
   timer = setTimeout(poll, j.running ? 700 : 4000);
 }
 poll();
+api("/api/version").then(([code, v]) => {   // own version; banner if GitHub has a newer release
+  if (code !== 200) return;
+  $("#ver").textContent = v.current;
+  if (v.latest) { $("#appnewv").textContent = v.latest.version; $("#appnewlink").href = v.latest.url; $("#appupd").hidden = false; }
+});
 </script></body></html>
 """
 

@@ -6,3 +6,7 @@ __pycache__/
 .venv/
 # manual metadata written next to the PDF/HTML
 *.json
+_version.py
+build/
+dist/
+*.spec
