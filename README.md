@@ -48,9 +48,8 @@ These warnings appear because the app is not code-signed (signing costs money). 
 automatically from this repository's source code on GitHub.
 
 The app uses **Google Chrome** or **Microsoft Edge** if one is installed (Windows always has Edge).
-Only if neither is found does the first start download a browser engine (about 110 MB, once). The
-app also
-tells you when a newer version of itself is available. To get an email for new versions, click
+Only if neither is found does the first start download a browser engine (about 110 MB, once).
+The app also tells you when a newer version of itself is available. To get an email for new versions, click
 **Watch → Custom → Releases** at the top of this repository page.
 
 ## Install from source
