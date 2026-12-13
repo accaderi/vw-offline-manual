@@ -1,0 +1,8 @@
+# Generated outputs
+*.pdf
+*.html
+debug/
+__pycache__/
+.venv/
+# manual metadata written next to the PDF/HTML
+*.json
