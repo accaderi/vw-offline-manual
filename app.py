@@ -314,12 +314,13 @@ APP_HTML = r"""<!doctype html>
 *{box-sizing:border-box}
 body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.55 var(--font)}
 .wrap{max-width:760px;margin:0 auto;padding:36px 16px 80px}
-header{margin-bottom:22px;position:relative;padding-right:200px}
+header{margin-bottom:22px;position:relative}
+header .k,header h1{margin-right:200px}   /* room for the EN/HU and Quit buttons; the subtitle uses the full width */
 .hdr{position:absolute;right:0;top:0;display:flex;gap:8px;align-items:center}
 .langsw{display:flex;border:1px solid var(--line);border-radius:10px;overflow:hidden}
 .langsw button{background:var(--card);color:var(--muted);border:0;border-radius:0;padding:7px 10px;font-size:12.5px}
 .langsw button.on{background:var(--navy);color:#fff}
-@media (max-width:560px){header{padding-right:0;padding-top:46px}}
+@media (max-width:560px){header{padding-top:46px} header .k,header h1{margin-right:0}}
 .lib .item.new{background:var(--soft);margin:0 -12px;padding:14px 12px;border-radius:12px;border-top-color:transparent}
 .appupd{border-color:var(--accent);background:var(--soft)} .appupd a{margin-left:6px;color:var(--accent);font-weight:600}
 .stopped h2{margin:0 0 6px;color:var(--navy)} .stopped p{margin:4px 0;color:var(--muted)}
