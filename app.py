@@ -94,7 +94,7 @@ def latest_release():
             req = urllib.request.Request(f"https://api.github.com/repos/{REPO}/releases/latest",
                                          headers={"Accept": "application/vnd.github+json",
                                                   "User-Agent": "vw-offline-manual"})
-            j = json.loads(urllib.request.urlopen(req, timeout=8).read())
+            j = json.loads(urllib.request.urlopen(req, timeout=8, context=core.ssl_context()).read())
             tag = (j.get("tag_name") or "").lstrip("v")
             _release_cache["r"] = ({"version": tag, "url": j.get("html_url")}
                                    if tag and _vtuple(tag) > _vtuple(APP_VERSION) else None)
@@ -158,14 +158,29 @@ def list_manuals(out_dir):
     return items
 
 
+def system_env():
+    """Environment for launching system programs. A packaged (PyInstaller) app points
+    LD_LIBRARY_PATH at its own libraries; programs such as xdg-open then fail silently, so restore
+    the original value (PyInstaller keeps it in LD_LIBRARY_PATH_ORIG)."""
+    env = os.environ.copy()
+    if getattr(sys, "frozen", False):
+        for var in ("LD_LIBRARY_PATH", "DYLD_LIBRARY_PATH"):
+            orig = env.pop(var + "_ORIG", None)
+            if orig is not None:
+                env[var] = orig
+            else:
+                env.pop(var, None)
+    return env
+
+
 def open_path(p):
     p = str(p)
     if platform.system() == "Windows":
         os.startfile(p)  # noqa: S606 (opening a local file)
     elif platform.system() == "Darwin":
-        subprocess.Popen(["open", p])
+        subprocess.Popen(["open", p], env=system_env())
     else:
-        subprocess.Popen(["xdg-open", p], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        subprocess.Popen(["xdg-open", p], env=system_env(), stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
 
 
 def parse_input(text, country):

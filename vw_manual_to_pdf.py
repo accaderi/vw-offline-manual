@@ -1764,6 +1764,17 @@ async def generate(vin=None, url=None, *, out=None, out_dir=".", country=None, c
     return info
 
 
+def ssl_context():
+    """HTTPS context with certifi's certificates when available. A packaged (PyInstaller) app has
+    its own OpenSSL that may not find the system certificates, so HTTPS would fail without this."""
+    import ssl
+    try:
+        import certifi
+        return ssl.create_default_context(cafile=certifi.where())
+    except Exception:
+        return ssl.create_default_context()
+
+
 def check_edition(info, timeout=20):
     """Ask VW for the current edition using the saved request (no browser). None on failure."""
     import urllib.request
@@ -1773,7 +1784,7 @@ def check_edition(info, timeout=20):
     req = urllib.request.Request(chk["url"], headers={**chk.get("headers", {}),
                                                       "User-Agent": "Mozilla/5.0"})
     try:
-        with urllib.request.urlopen(req, timeout=timeout) as r:
+        with urllib.request.urlopen(req, timeout=timeout, context=ssl_context()) as r:
             return json.loads(r.read()).get("editionVersion")
     except Exception:
         return None
